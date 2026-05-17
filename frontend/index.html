@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoMood — Speech Emotion Recognition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <!-- Emotion bg glow (changes color on result) -->
+  <div class="emotion-bg-glow" id="emotion-bg-glow"></div>
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="layout">
+
+    <!-- ── Header ── -->
+    <header class="header">
+      <img src="logo.png" class="logo-img" alt="EchoMood logo" />
+      <span class="logo-text">EchoMood</span>
+      <p class="tagline"><span>Speech Emotion Recognition</span></p>
+    </header>
+
+    <!-- ── Main card ── -->
+    <main class="card">
+
+      <!-- Waveform -->
+      <div class="waveform-wrap">
+        <canvas id="waveform" width="640" height="70"></canvas>
+        <div class="waveform-label" id="waveform-label">awaiting audio…</div>
+        <div class="waveform-glow"></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active" data-tab="upload">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+               viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload File
+        </button>
+        <button class="tab" data-tab="record">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+               viewBox="0 0 24 24">
+            <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+            <path d="M19 10v2a7 7 0 01-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/></svg>
+          Record Live
+        </button>
+      </div>
+
+      <!-- Upload panel -->
+      <div id="panel-upload" class="panel active">
+        <label class="drop-zone" id="drop-zone">
+          <input type="file" id="file-input" accept="audio/*" hidden />
+          <div class="drop-icon">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5"
+                 viewBox="0 0 24 24"><path d="M9 19V6l12-3v13"/><circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="15" r="3"/></svg>
+          </div>
+          <p class="drop-text">Drop an audio file here</p>
+          <p class="drop-sub">or tap to browse &nbsp;·&nbsp; WAV &nbsp;MP3 &nbsp;M4A &nbsp;OGG</p>
+          <div class="file-chosen" id="file-chosen"></div>
+        </label>
+
+        <!-- Try a sample -->
+        <div class="sample-section">
+          <div class="sample-label">Try a sample</div>
+          <div class="sample-btns" id="sample-btns">
+            <button class="sample-btn" data-emotion="calm"      data-file="Actor_01/03-01-02-01-01-01-01.wav">😌 Calm</button>
+            <button class="sample-btn" data-emotion="happy"     data-file="Actor_01/03-01-03-01-01-01-01.wav">😄 Happy</button>
+            <button class="sample-btn" data-emotion="sad"       data-file="Actor_01/03-01-04-01-01-01-01.wav">😢 Sad</button>
+            <button class="sample-btn" data-emotion="angry"     data-file="Actor_01/03-01-05-01-01-01-01.wav">😠 Angry</button>
+            <button class="sample-btn" data-emotion="fearful"   data-file="Actor_01/03-01-06-01-01-01-01.wav">😨 Fearful</button>
+            <button class="sample-btn" data-emotion="surprised" data-file="Actor_01/03-01-08-01-01-01-01.wav">😲 Surprised</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Record panel -->
+      <div id="panel-record" class="panel">
+        <div class="record-ui">
+          <button class="record-btn" id="record-btn">
+            <span class="rec-ring"></span>
+            <span class="rec-dot"></span>
+            <span id="record-label">Start Recording</span>
+          </button>
+          <div class="record-timer" id="record-timer">00:00</div>
+          <div class="record-hint" id="record-hint">Tap to begin</div>
+        </div>
+      </div>
+
+      <!-- Audio info bar -->
+      <div class="audio-info-bar" id="audio-info-bar" hidden>
+        <div class="aib-item">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 19V6l12-3v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="15" r="3"/>
+          </svg>
+          <span id="aib-name">—</span>
+        </div>
+        <div class="aib-divider"></div>
+        <div class="aib-item"><span class="aib-label">Size</span><span id="aib-size">—</span></div>
+        <div class="aib-divider"></div>
+        <div class="aib-item"><span class="aib-label">Type</span><span id="aib-type">—</span></div>
+      </div>
+
+      <!-- Predict -->
+      <button class="predict-btn" id="predict-btn" disabled>
+        <span class="btn-text">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          Analyze Emotion
+        </span>
+        <span class="btn-loader" hidden><span></span><span></span><span></span></span>
+      </button>
+
+      <!-- Result -->
+      <section class="result" id="result" hidden>
+        <div class="result-header">
+          <span class="result-header-label">
+            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            Analysis Result
+          </span>
+          <div class="result-actions">
+            <button class="result-copy-btn" id="result-copy-btn">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+              </svg>
+              <span id="copy-label">Copy</span>
+            </button>
+            <button class="result-share-btn" id="result-share-btn">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+              Share
+            </button>
+          </div>
+        </div>
+
+        <div class="result-inner">
+          <div class="result-top">
+            <div class="emotion-display">
+              <div class="emoji-wrap" id="emoji-wrap">
+                <span class="emoji" id="result-emoji">😐</span>
+              </div>
+              <div class="emotion-text">
+                <span class="emotion-name" id="result-name">Neutral</span>
+                <span class="confidence-tag" id="result-conf">—</span>
+              </div>
+            </div>
+            <div class="result-badge" id="result-badge">—</div>
+          </div>
+
+          <div class="emotion-desc" id="emotion-desc"></div>
+
+          <div class="confidence-bar-wrap">
+            <div class="conf-track">
+              <div class="confidence-fill" id="conf-fill"></div>
+            </div>
+            <span class="conf-pct" id="conf-pct">0%</span>
+          </div>
+
+          <div class="breakdown-title">Top Predictions</div>
+          <div class="breakdown" id="breakdown"></div>
+        </div>
+      </section>
+
+      <!-- Error -->
+      <div class="error-msg" id="error-msg" hidden></div>
+
+    </main>
+
+    <!-- ── History ── -->
+    <section class="history-section" id="history-section" hidden>
+      <div class="section-title">Recent Analyses</div>
+      <div class="history-list" id="history-list"></div>
+      <button class="clear-history-btn" id="clear-history-btn">Clear History</button>
+    </section>
+
+    <!-- ── Tips ── -->
+    <section class="tips-section">
+      <div class="section-title">Tips for Best Results</div>
+      <div class="tips-grid">
+        <div class="tip-card">
+          <div class="tip-icon">🎙️</div>
+          <div class="tip-title">Mic Distance</div>
+          <div class="tip-desc">Hold mic 15–30 cm from mouth. Too close causes distortion, too far loses clarity.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🔇</div>
+          <div class="tip-title">Reduce Noise</div>
+          <div class="tip-desc">Record in a quiet room. Background noise confuses the model significantly.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">⏱️</div>
+          <div class="tip-title">Duration</div>
+          <div class="tip-desc">Speak for at least 3 seconds. Very short clips don't have enough signal.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🎭</div>
+          <div class="tip-title">Be Expressive</div>
+          <div class="tip-desc">Flat, monotone speech reads as neutral. Express the emotion naturally.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🗣️</div>
+          <div class="tip-title">Clear Speech</div>
+          <div class="tip-desc">Speak clearly and at natural pace. Mumbling reduces accuracy.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">📁</div>
+          <div class="tip-title">File Format</div>
+          <div class="tip-desc">WAV files give best results. MP3/OGG work too but may lose detail.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── How it works ── -->
+    <section class="how-it-works">
+      <div class="section-title">How It Works</div>
+      <div class="hiw-steps">
+        <div class="hiw-step">
+          <div class="hiw-num">01</div>
+          <div class="hiw-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="hiw-label">Upload or Record</div>
+          <div class="hiw-desc">Provide any audio clip — voice, meeting, or recording</div>
+        </div>
+        <div class="hiw-arrow">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </div>
+        <div class="hiw-step">
+          <div class="hiw-num">02</div>
+          <div class="hiw-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+          </div>
+          <div class="hiw-label">Feature Extraction</div>
+          <div class="hiw-desc">MFCC features extracted from the audio signal</div>
+        </div>
+        <div class="hiw-arrow">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </div>
+        <div class="hiw-step">
+          <div class="hiw-num">03</div>
+          <div class="hiw-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+            </svg>
+          </div>
+          <div class="hiw-label">ML Classification</div>
+          <div class="hiw-desc">Trained model predicts emotion from audio features</div>
+        </div>
+        <div class="hiw-arrow">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </div>
+        <div class="hiw-step">
+          <div class="hiw-num">04</div>
+          <div class="hiw-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14z"/>
+              <path d="M7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>
+            </svg>
+          </div>
+          <div class="hiw-label">Get Results</div>
+          <div class="hiw-desc">Emotion, confidence score and top-3 breakdown shown</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Emotion legend ── -->
+    <section class="emotion-legend">
+      <div class="section-title">Detectable Emotions</div>
+      <div class="legend-grid" id="legend-grid"></div>
+    </section>
+
+    <!-- ── Footer ── -->
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <img src="logo.png" class="footer-logo" alt="EchoMood"/>
+          <span class="footer-name">EchoMood</span>
+        </div>
+        <div class="footer-credit">
+          Made with
+          <svg width="11" height="11" fill="#ff5e8a" viewBox="0 0 24 24">
+            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+          </svg>
+          by Akash
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Hidden share canvas -->
+  <canvas id="share-canvas" style="display:none"></canvas>
+
+  <script src="script.js"></script>
+</body>
+</html>
